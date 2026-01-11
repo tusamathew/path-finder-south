@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Path & Platter: South Island Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,700;1,300&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, h4, .serif { font-family: 'Merriweather', serif; }
+        .chart-container { position: relative; width: 100%; height: 250px; }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f5f5f4; }
+        ::-webkit-scrollbar-thumb { background: #0ea5e9; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800">
+
+    <div class="bg-sky-900 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <span class="text-3xl">🥾🥧</span>
+                    <div>
+                        <h1 class="text-2xl font-bold italic tracking-wide">Path & Platter</h1>
+                        <p class="text-sky-200 text-xs uppercase tracking-widest">Te Waipounamu Edition</p>
+                    </div>
+                </div>
+                <div class="w-full md:w-96 relative">
+                    <input type="text" id="search-input" placeholder="Search walks (e.g. Hooker Valley)..." 
+                        class="w-full pl-4 pr-10 py-2 rounded-full bg-sky-800 border border-sky-700 text-white placeholder-sky-400 focus:outline-none focus:ring-2 focus:ring-amber-400 transition-all shadow-inner">
+                    <div class="absolute right-3 top-2.5 text-sky-400">🔍</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="mb-8 border-b border-stone-200 pb-6 flex flex-col md:flex-row justify-between items-end gap-4">
+            <div class="max-w-3xl">
+                <h2 class="serif text-2xl font-bold text-stone-800 mb-2">South Island Alpine & Coastal Trails</h2>
+                <p class="text-stone-600">
+                    Discover the dramatic landscapes of the South. 
+                    <span class="text-sky-700 font-semibold">Packed Lunch Protocol:</span> Because many South Island walks are remote (miles from the nearest latte), we will tell you when to pack your own food.
+                </p>
+            </div>
+            <span id="total-walks-badge" class="bg-sky-100 text-sky-800 px-3 py-1 rounded-full font-bold text-sm">-- Walks</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <aside class="lg:col-span-3 space-y-6">
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-stone-200 sticky top-28 max-h-[85vh] overflow-y-auto">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-sm font-bold text-stone-400 uppercase tracking-wider">Regions</h3>
+                        <button onclick="resetFilters()" class="text-xs text-sky-600 hover:underline">Reset</button>
+                    </div>
+                    <div id="region-filters" class="flex flex-col gap-1"></div>
+                    <h3 class="text-sm font-bold text-stone-400 uppercase tracking-wider mt-6 mb-4">Difficulty</h3>
+                    <div class="flex gap-2 flex-wrap">
+                        <button onclick="filterDifficulty('All')" id="btn-diff-All" class="diff-btn px-3 py-1 text-xs rounded-full border border-stone-300 bg-sky-600 text-white font-semibold shadow-md">All</button>
+                        <button onclick="filterDifficulty('Easy')" id="btn-diff-Easy" class="diff-btn px-3 py-1 text-xs rounded-full border border-stone-300 hover:bg-green-50 text-stone-600">Easy</button>
+                        <button onclick="filterDifficulty('Intermediate')" id="btn-diff-Intermediate" class="diff-btn px-3 py-1 text-xs rounded-full border border-stone-300 hover:bg-yellow-50 text-stone-600">Moderate</button>
+                        <button onclick="filterDifficulty('Hard')" id="btn-diff-Hard" class="diff-btn px-3 py-1 text-xs rounded-full border border-stone-300 hover:bg-red-50 text-stone-600">Hard</button>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="lg:col-span-9 space-y-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-stone-200 flex flex-col justify-between">
+                        <h4 class="text-sm font-bold text-stone-500 mb-2">Difficulty Breakdown</h4>
+                        <div class="chart-container"><canvas id="difficultyChart"></canvas></div>
+                    </div>
+                    <div class="bg-stone-100 p-5 rounded-xl border border-stone-200 flex flex-col justify-center items-center text-center">
+                        <span class="text-4xl">🏔️</span>
+                        <h4 class="text-xl font-bold text-stone-700 mt-2">Te Waipounamu</h4>
+                        <p class="text-stone-500 text-sm mt-1 px-4">
+                            Covering <span id="total-km" class="font-bold text-sky-700">0</span> km of alpine tracks, coastal paths, and Great Walks.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-end border-b border-stone-200 pb-2">
+                    <h3 id="results-title" class="serif text-xl font-bold text-stone-800">All Walks</h3>
+                    <span id="results-count" class="text-sm font-mono text-stone-500">Loading...</span>
+                </div>
+                <div id="walks-grid" class="grid grid-cols-1 gap-6"></div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const walksData = [
+            // --- CANTERBURY (Christchurch Home Base) ---
+            { id: 1, name: "Godley Head Loop", region: "Canterbury", distance: 8, difficulty: "Intermediate", description: "Coastal cliffs, WWII bunkers, and ocean views.", history: "Coastal defense battery from WWII.", nearestTown: "Christchurch", food: [{name: "Protocol", location: "Cashmere/City", note: "Or Sumner cafes (Beach bar) on return."}] },
+            { id: 2, name: "Rapaki Track", region: "Canterbury", distance: 3.5, difficulty: "Intermediate", description: "Popular uphill fitness track to the summit road.", history: "Historic route for Rapaki Marae.", nearestTown: "Christchurch", food: [{name: "Fava Cafe", location: "St Martins", note: "At the bottom of the hill."}] },
+            { id: 3, name: "Harry Ell Walkway", region: "Canterbury", distance: 4, difficulty: "Easy", description: "Bush walk up the Port Hills to Sign of the Kiwi.", history: "Built by Harry Ell to preserve native bush.", nearestTown: "Christchurch", food: [{name: "Sign of the Kiwi", location: "Summit Rd", note: "Historic cafe at the top."}] },
+            { id: 4, name: "Hooker Valley Track", region: "Canterbury", distance: 10, difficulty: "Easy", description: "Swing bridges and icebergs at the foot of Aoraki/Mt Cook.", history: "Sacred mountain Aoraki.", nearestTown: "Mt Cook Village", food: [{name: "Old Mountaineers Cafe", location: "Mt Cook Village", note: "Historic dining."}] },
+            { id: 5, name: "Sealy Tarns (Stairway to Heaven)", region: "Canterbury", distance: 5, difficulty: "Hard", description: "2,200 steps for the best view of Mt Cook.", history: "Alpine memorial area.", nearestTown: "Mt Cook Village", food: [] },
+            { id: 6, name: "Washpen Falls", region: "Canterbury", distance: 3, difficulty: "Intermediate", description: "Private track (small fee) through canyon and ancient bush.", history: "Old volcanic canyon.", nearestTown: "Windwhistle", food: [{name: "Hororata Cafe", location: "Hororata", note: "Country pies."}] },
+            { id: 7, name: "Castle Hill (Kura Tawhiti)", region: "Canterbury", distance: 2, difficulty: "Easy", description: "Wander through massive limestone boulder fields.", history: "Dalai Lama called it a spiritual center of the universe.", nearestTown: "Springfield", food: [{name: "Sheffield Pie Shop", location: "Sheffield", note: "World famous pies."}] },
+            { id: 8, name: "Mount Sunday", region: "Canterbury", distance: 3, difficulty: "Easy", description: "Rocky outcrop in a braided river valley.", history: "Edoras film set (LOTR).", nearestTown: "Methven", food: [] }, // Remote
+
+            // --- OTAGO ---
+            { id: 20, name: "Roy's Peak", region: "Otago", distance: 16, difficulty: "Hard", description: "The famous social media zigzag track with lake views.", history: "Farming station land.", nearestTown: "Wanaka", food: [{name: "Big Fig", location: "Wanaka", note: "Slow food served fast."}] },
+            { id: 21, name: "Ben Lomond Summit", region: "Otago", distance: 14, difficulty: "Hard", description: "High alpine summit accessed from Queenstown gondola.", history: "Named after Ben Lomond in Scotland.", nearestTown: "Queenstown", food: [{name: "Fergburger", location: "Queenstown", note: "Essential post-hike calorie reload."}] },
+            { id: 22, name: "Routeburn Track (Key Summit)", region: "Otago", distance: 7, difficulty: "Intermediate", description: "Day walk section of the Great Walk. Alpine scenery.", history: "Greenstone trail.", nearestTown: "Te Anau", food: [] }, // Remote start
+            { id: 23, name: "Blue Pools", region: "Otago", distance: 3, difficulty: "Easy", description: "Short walk to crystal clear glacial pools.", history: "Makarora river.", nearestTown: "Makarora", food: [] }, // Remote
+            { id: 24, name: "Mt Iron", region: "Otago", distance: 4.5, difficulty: "Intermediate", description: "Glacial roche moutonnée with 360 views.", history: "Glacial carved rock.", nearestTown: "Wanaka", food: [{name: "Patagonia Chocolates", location: "Wanaka", note: "Ice cream reward."}] },
+            { id: 25, name: "Nugget Point Lighthouse", region: "Otago", distance: 2, difficulty: "Easy", description: "Dramatic ridge to a lighthouse.", history: "Dangerous rocks for shipping.", nearestTown: "Kaka Point", food: [{name: "The Point Cafe", location: "Kaka Point", note: "Seafood."}] },
+
+            // --- NELSON / TASMAN / MARLBOROUGH ---
+            { id: 40, name: "Abel Tasman (Anchorage to Bark Bay)", region: "Tasman", distance: 12, difficulty: "Intermediate", description: "Coastal track, golden sand, swing bridges.", history: "Abel Tasman's first landing site nearby.", nearestTown: "Marahau", food: [{name: "Park Cafe", location: "Marahau", note: "Right at the park entrance."}] },
+            { id: 41, name: "Te Waikoropupū Springs", region: "Tasman", distance: 1, difficulty: "Easy", description: "Clearest fresh water in the southern hemisphere.", history: "Wahi tapu (sacred place).", nearestTown: "Takaka", food: [{name: "Wholemeal Cafe", location: "Takaka", note: "Historic bohemian cafe."}] },
+            { id: 42, name: "Queen Charlotte Track (Ship Cove)", region: "Marlborough", distance: 15, difficulty: "Intermediate", description: "Historic section from Cook's monument.", history: "Captain Cook's favorite anchorage.", nearestTown: "Picton", food: [] }, // Boat access only
+            { id: 43, name: "Mt Robert Circuit", region: "Tasman", distance: 9, difficulty: "Intermediate", description: "Alpine views over Lake Rotoiti.", history: "Nelson Lakes National Park.", nearestTown: "St Arnaud", food: [{name: "Alpine Lodge", location: "St Arnaud", note: "Pub food."}] },
+
+            // --- WEST COAST ---
+            { id: 60, name: "Lake Matheson", region: "West Coast", distance: 4, difficulty: "Easy", description: "Reflection of Mt Cook in dark waters.", history: "Eeling lake.", nearestTown: "Fox Glacier", food: [{name: "Matheson Cafe", location: "Lake Matheson", note: "Views of the mountains."}] },
+            { id: 61, name: "Truman Track", region: "West Coast", distance: 1.5, difficulty: "Easy", description: "Subtropical rainforest to rugged coast.", history: "Limestone features.", nearestTown: "Punakaiki", food: [{name: "Pancake Rocks Cafe", location: "Punakaiki", note: "Pancakes opposite the rocks."}] },
+            { id: 62, name: "Charming Creek Walkway", region: "West Coast", distance: 10, difficulty: "Intermediate", description: "Old railway line through a gorge.", history: "Coal mining and logging history.", nearestTown: "Westport", food: [] },
+            { id: 63, name: "Franz Josef Glacier Walk", region: "West Coast", distance: 4, difficulty: "Intermediate", description: "Valley walk to the terminal face viewpoint.", history: "Retreating glacier markers.", nearestTown: "Franz Josef", food: [{name: "SnakeBite Brewery", location: "Franz Josef", note: "Asian fusion and beer."}] },
+            { id: 64, name: "Cape Foulwind", region: "West Coast", distance: 7, difficulty: "Easy", description: "Seal colony and lighthouse.", history: "Named by Cook due to bad weather.", nearestTown: "Westport", food: [{name: "Star Tavern", location: "Cape Foulwind", note: "Local pub."}] },
+
+            // --- SOUTHLAND ---
+            { id: 80, name: "Kepler Track (Luxmore Hut Day Trip)", region: "Southland", distance: 28, difficulty: "Hard", description: "Long climb to limestone caves and alpine tops.", history: "Great Walk.", nearestTown: "Te Anau", food: [{name: "Sandfly Cafe", location: "Te Anau", note: "Breakfast and lunch."}] },
+            { id: 81, name: "Lake Marian", region: "Southland", distance: 6, difficulty: "Hard", description: "Steep rocky track to a stunning hanging valley lake.", history: "Fiordland National Park.", nearestTown: "Te Anau", food: [] } // Very remote
+        ];
+
+        let state = { activeRegion: 'All', activeDifficulty: 'All', searchTerm: '' };
+        const regionContainer = document.getElementById('region-filters');
+        const gridContainer = document.getElementById('walks-grid');
+        const resultsTitle = document.getElementById('results-title');
+        const resultsCount = document.getElementById('results-count');
+        const searchInput = document.getElementById('search-input');
+        const totalKmEl = document.getElementById('total-km');
+        const totalWalksBadge = document.getElementById('total-walks-badge');
+
+        function init() {
+            calculateStats();
+            generateRegionButtons();
+            renderWalks();
+            renderCharts();
+            searchInput.addEventListener('input', (e) => {
+                state.searchTerm = e.target.value.toLowerCase();
+                renderWalks();
+            });
+        }
+
+        function calculateStats() {
+            totalKmEl.textContent = walksData.reduce((acc, curr) => acc + curr.distance, 0);
+            totalWalksBadge.textContent = `${walksData.length} Walks`;
+        }
+
+        function generateRegionButtons() {
+            const regions = ['All', ...new Set(walksData.map(w => w.region).sort())];
+            regionContainer.innerHTML = regions.map(region => `
+                <button onclick="filterRegion('${region}')" class="w-full text-left px-3 py-2 rounded-lg transition-all text-sm font-medium flex justify-between items-center group ${state.activeRegion === region ? 'bg-sky-600 text-white shadow-md' : 'text-stone-600 hover:bg-sky-50 hover:text-sky-700'}">
+                    <span>${region}</span>
+                    <span class="text-xs opacity-70">${region === 'All' ? walksData.length : walksData.filter(w => w.region === region).length}</span>
+                </button>
+            `).join('');
+        }
+
+        function filterRegion(region) {
+            state.activeRegion = region;
+            generateRegionButtons();
+            renderWalks();
+        }
+
+        function filterDifficulty(diff) {
+            state.activeDifficulty = diff;
+            document.querySelectorAll('.diff-btn').forEach(btn => btn.className = "diff-btn px-3 py-1 text-xs rounded-full border border-stone-300 hover:bg-stone-100 text-stone-600");
+            document.getElementById(`btn-diff-${diff}`).className = "diff-btn px-3 py-1 text-xs rounded-full border border-sky-600 bg-sky-600 text-white font-semibold shadow-md";
+            renderWalks();
+        }
+
+        function renderWalks() {
+            const filtered = walksData.filter(walk => {
+                const matchRegion = state.activeRegion === 'All' || walk.region === state.activeRegion;
+                const matchDiff = state.activeDifficulty === 'All' || walk.difficulty === state.activeDifficulty;
+                const matchSearch = walk.name.toLowerCase().includes(state.searchTerm) || walk.description.toLowerCase().includes(state.searchTerm);
+                return matchRegion && matchDiff && matchSearch;
+            });
+
+            resultsTitle.textContent = state.activeRegion === 'All' ? 'All Regions' : state.activeRegion;
+            resultsCount.textContent = `${filtered.length} Walks found`;
+            gridContainer.innerHTML = '';
+
+            filtered.forEach(walk => {
+                const difficultyColor = walk.difficulty === 'Easy' ? 'bg-green-100 text-green-800' : walk.difficulty === 'Intermediate' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800';
+                
+                // Packed Lunch Logic
+                let foodContent = '';
+                if (walk.food && walk.food.length > 0) {
+                    foodContent = walk.food.map(f => `<li class="flex items-start gap-3 p-2 bg-white rounded border border-stone-100"><span class="text-amber-500">🥧</span><div><strong class="text-stone-800 text-sm">${f.name}</strong><span class="text-stone-400 text-xs block">${f.location}</span></div></li>`).join('');
+                } else {
+                    foodContent = `<li class="flex items-start gap-3 p-3 bg-sky-50 rounded border border-sky-200"><span class="text-sky-600 text-lg">🎒</span><div><strong class="text-sky-900 text-sm">Packed Lunch Essential</strong><p class="text-sky-800 text-xs mt-1">Remote trail. Stock up in <strong>${walk.nearestTown}</strong>.</p></div></li>`;
+                }
+
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl shadow-md border border-stone-200 overflow-hidden fade-in hover:shadow-lg transition-shadow";
+                card.innerHTML = `
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-3">
+                            <div><h3 class="serif text-xl font-bold text-stone-800 leading-tight">${walk.name}</h3><span class="text-xs font-bold text-stone-400 uppercase">${walk.region}</span></div>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold ${difficultyColor}">${walk.difficulty}</span>
+                        </div>
+                        <div class="flex items-center gap-4 text-sm text-stone-600 mb-4 bg-stone-50 p-2 rounded-lg">
+                            <span>📏 ${walk.distance} km</span><span>|</span><span>⏱️ ${Math.round(walk.distance / (walk.difficulty==='Hard'?2.5:4))}h+</span>
+                        </div>
+                        <p class="text-stone-700 mb-4 text-sm">${walk.description}</p>
+                        <details class="group bg-stone-50 rounded-lg border border-stone-100">
+                            <summary class="flex justify-between items-center cursor-pointer p-3 font-semibold text-sky-700 text-sm"><span>📜 History & 🥧 Food</span><span>▼</span></summary>
+                            <div class="p-4 border-t border-stone-200 text-sm space-y-3">
+                                <div><h5 class="font-bold text-stone-900">History</h5><p class="text-stone-600 italic">"${walk.history}"</p></div>
+                                <div><h5 class="font-bold text-amber-700">Refuel</h5><ul class="space-y-2 mt-1">${foodContent}</ul></div>
+                            </div>
+                        </details>
+                    </div>`;
+                gridContainer.appendChild(card);
+            });
+        }
+
+        function renderCharts() {
+            const diffCounts = { Easy: 0, Intermediate: 0, Hard: 0 };
+            walksData.forEach(w => diffCounts[w.difficulty]++);
+            new Chart(document.getElementById('difficultyChart'), {
+                type: 'doughnut',
+                data: { labels: Object.keys(diffCounts), datasets: [{ data: Object.values(diffCounts), backgroundColor: ['#22c55e', '#f59e0b', '#ef4444'], borderWidth: 0 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+        init();
+    </script>
+</body>
+</html>
